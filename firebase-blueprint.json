@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A GTA Online vehicle stored in the user's garage ledger.",
+      "type": "object",
+      "properties": {
+        "garage": {
+          "type": "string",
+          "description": "Name of the garage where the vehicle is parked.",
+          "maxLength": 120
+        },
+        "manufacturer": {
+          "type": "string",
+          "description": "Vehicle manufacturer or brand.",
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "description": "Vehicle model name.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "description": "User notes, class, paint, or upgrade details.",
+          "maxLength": 1000
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the vehicle is starred as a favorite."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of last update."
+        }
+      },
+      "required": ["garage", "manufacturer", "name", "notes", "isFavorite", "updatedAt"]
+    },
+    "Garage": {
+      "title": "Garage",
+      "description": "A managed garage location with custom sort order and optional slot capacity.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the garage.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "order": {
+          "type": "number",
+          "description": "Custom display order index."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "Optional max vehicle slot capacity."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes for the garage.",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of last update."
+        }
+      },
+      "required": ["name", "order", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Application preferences such as manufacturer sort order and initial seed flag.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial sample vehicles have been seeded."
+        },
+        "manufacturerOrder": {
+          "type": "array",
+          "description": "Custom sort order for manufacturer filter list."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Top-level collection of garage vehicles."
+    },
+    "/garages/{garageId}": {
+      "schema": { "$ref": "#/entities/Garage" },
+      "description": "Top-level collection of garages and their custom ordering."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Application-level preferences and seed state."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Los Santos Garage — GTA 車庫管理系統",
+  "description": "支援 CSV 匯入匯出、多維度數值與車種篩選、即時搜尋及完整新增編輯刪減功能的 GTA 車庫載具管理應用程式。",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

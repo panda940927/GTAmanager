@@ -1,0 +1,89 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['garage', 'manufacturer', 'name', 'notes', 'isFavorite', 'updatedAt'])
+        && data.keys().hasOnly(['garage', 'manufacturer', 'name', 'notes', 'isFavorite', 'updatedAt'])
+        && data.garage is string && data.garage.size() <= 120
+        && data.manufacturer is string && data.manufacturer.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.notes is string && data.notes.size() <= 1000
+        && data.isFavorite is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidGarage(data) {
+      return data.keys().hasAll(['name', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'order', 'capacity', 'notes', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.order is number && data.order >= 0 && data.order <= 10000
+        && (!('capacity' in data) || data.capacity == null || (data.capacity is number && data.capacity >= 1 && data.capacity <= 1000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasOnly(['seeded', 'manufacturerOrder', 'updatedAt'])
+        && (!('seeded' in data) || data.seeded is bool)
+        && (!('manufacturerOrder' in data) || (
+          data.manufacturerOrder is list
+          && data.manufacturerOrder.size() <= 200
+          && (data.manufacturerOrder.size() == 0 || (data.manufacturerOrder[0] is string && data.manufacturerOrder[0].size() <= 120))
+        ))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId);
+      allow list: if request.query.limit <= 2000;
+      allow create: if isValidId(vehicleId) && isValidVehicle(incoming());
+      allow update: if isValidId(vehicleId)
+        && isValidVehicle(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['garage', 'manufacturer', 'name', 'notes', 'isFavorite', 'updatedAt']);
+      allow delete: if isValidId(vehicleId);
+    }
+
+    match /garages/{garageId} {
+      allow get: if isValidId(garageId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(garageId) && isValidGarage(incoming());
+      allow update: if isValidId(garageId)
+        && isValidGarage(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'order', 'capacity', 'notes', 'updatedAt']);
+      allow delete: if isValidId(garageId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'preferences';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'preferences' && isValidSettings(incoming());
+      allow update: if isValidId(settingId)
+        && settingId == 'preferences'
+        && isValidSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'manufacturerOrder', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}
